@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum EnemyType { Slime, Charger, Spitter, Brute, Boss }
+// New types go at the end: co-op sends the type as a number.
+public enum EnemyType { Slime, Charger, Spitter, Brute, Boss, Thief, Slinger, BanditChief }
 
 // Battle-room enemy built from primitives. Moves with a CharacterController so it respects walls and cover.
 [RequireComponent(typeof(CharacterController))]
@@ -149,6 +150,19 @@ public class Enemy : MonoBehaviour
                 color = new Color(1f, 0.4f, 0.1f);
                 attackTimer = 2.5f;
                 break;
+            case EnemyType.Thief:
+                baseHealth = 3; moveSpeed = 3.2f; coinValue = 2; radius = 0.6f; height = 1.7f;
+                color = new Color(0.3f, 0.34f, 0.3f);
+                break;
+            case EnemyType.Slinger:
+                baseHealth = 3; moveSpeed = 2.8f; coinValue = 2; radius = 0.6f; height = 1.7f;
+                color = new Color(0.45f, 0.32f, 0.22f);
+                attackTimer = Random.Range(1f, 2f);
+                break;
+            case EnemyType.BanditChief:
+                baseHealth = 12; moveSpeed = 2.1f; coinValue = 6; contactDamage = 2; radius = 0.95f; height = 2.4f;
+                color = new Color(0.55f, 0.14f, 0.14f);
+                break;
             default:
                 baseHealth = 3; moveSpeed = 3f; coinValue = 1; radius = 0.7f; height = 1.4f;
                 color = new Color(0.4f, 0.85f, 0.35f);
@@ -222,6 +236,11 @@ public class Enemy : MonoBehaviour
                     spike.transform.localRotation = Quaternion.Euler(0f, i * 60f, 45f);
                 }
                 break;
+            case EnemyType.Thief:
+            case EnemyType.Slinger:
+            case EnemyType.BanditChief:
+                BuildThief();
+                break;
             default:
                 WorldKit.Prim(PrimitiveType.Sphere, body, new Vector3(0f, 0.6f, 0f), new Vector3(1.5f, 1.2f, 1.5f), color, false);
                 WorldKit.Prim(PrimitiveType.Sphere, body, new Vector3(0.35f, 0.95f, 0.2f), Vector3.one * 0.3f, Color.Lerp(color, Color.white, 0.6f), false);
@@ -238,6 +257,51 @@ public class Enemy : MonoBehaviour
 
         BuildHealthBar();
         body.localScale = Vector3.one * 0.01f;
+    }
+
+    // A hooded, masked bandit in a cloak. Slingers carry a bag of stones; the chief is bigger, with a feathered hat.
+    void BuildThief()
+    {
+        bool chief = type == EnemyType.BanditChief;
+        float s = chief ? 1.4f : 1f;
+        Color dark = Color.Lerp(color, Color.black, 0.5f);
+        Color skin = new Color(0.95f, 0.78f, 0.62f);
+        Color mask = new Color(0.12f, 0.1f, 0.1f);
+        Color blade = new Color(0.82f, 0.84f, 0.9f);
+
+        // Cloak and belt.
+        WorldKit.Prim(PrimitiveType.Capsule, body, new Vector3(0f, 0.75f * s, 0f), new Vector3(0.95f, 0.75f, 0.85f) * s, color, false);
+        WorldKit.Prim(PrimitiveType.Cylinder, body, new Vector3(0f, 0.7f * s, 0f), new Vector3(0.98f, 0.06f, 0.88f) * s, new Color(0.35f, 0.22f, 0.1f), false);
+
+        // Head, hood and the mask across the lower face.
+        Vector3 head = new Vector3(0f, 1.55f * s, 0.05f);
+        WorldKit.Prim(PrimitiveType.Sphere, body, head, Vector3.one * 0.62f * s, skin, false);
+        if (!chief)
+        {
+            WorldKit.Prim(PrimitiveType.Sphere, body, head + new Vector3(0f, 0.08f, -0.08f) * s, Vector3.one * 0.72f * s, dark, false);
+        }
+        WorldKit.Prim(PrimitiveType.Cube, body, head + new Vector3(0f, -0.13f, 0.22f) * s, new Vector3(0.56f, 0.2f, 0.2f) * s, mask, false);
+        AddEyes(head + new Vector3(0f, 0.06f, 0.27f) * s, 0.22f * s, 0.14f * s);
+
+        // Dagger in the right hand.
+        WorldKit.Prim(PrimitiveType.Sphere, body, new Vector3(0.5f, 0.85f, 0.3f) * s, Vector3.one * 0.2f * s, skin, false);
+        WorldKit.Prim(PrimitiveType.Cube, body, new Vector3(0.5f, 0.95f, 0.55f) * s, new Vector3(0.06f, 0.06f, 0.45f) * s, blade, false);
+
+        if (type == EnemyType.Slinger)
+        {
+            WorldKit.Prim(PrimitiveType.Sphere, body, new Vector3(-0.45f, 0.65f, -0.1f), new Vector3(0.35f, 0.4f, 0.3f), new Color(0.6f, 0.5f, 0.35f), false);
+        }
+
+        if (chief)
+        {
+            Color hat = new Color(0.15f, 0.1f, 0.08f);
+            WorldKit.Prim(PrimitiveType.Cylinder, body, head + new Vector3(0f, 0.3f, 0f) * s, new Vector3(1.1f, 0.03f, 1.1f) * s, hat, false);
+            WorldKit.Prim(PrimitiveType.Cylinder, body, head + new Vector3(0f, 0.45f, 0f) * s, new Vector3(0.55f, 0.15f, 0.55f) * s, hat, false);
+            GameObject feather = WorldKit.Prim(PrimitiveType.Cube, body, head + new Vector3(0.25f, 0.62f, -0.1f) * s, new Vector3(0.06f, 0.5f, 0.14f) * s, new Color(0.95f, 0.75f, 0.2f), false);
+            feather.transform.localRotation = Quaternion.Euler(-20f, 0f, -25f);
+            // Eye patch.
+            WorldKit.Prim(PrimitiveType.Cube, body, head + new Vector3(-0.11f, 0.06f, 0.3f) * s, new Vector3(0.16f, 0.14f, 0.04f) * s, mask, false);
+        }
     }
 
     void AddEyes(Vector3 center, float spacing, float size)
@@ -260,7 +324,7 @@ public class Enemy : MonoBehaviour
         float width = type == EnemyType.Boss ? 3f : 1.2f;
         WorldKit.Prim(PrimitiveType.Cube, hpBar, Vector3.zero, new Vector3(width + 0.08f, 0.2f, 0.02f), new Color(0.1f, 0.1f, 0.1f), false);
         hpFill = WorldKit.Prim(PrimitiveType.Cube, hpBar, new Vector3(0f, 0f, -0.02f), new Vector3(width, 0.14f, 0.02f), new Color(1f, 0.25f, 0.2f), false).transform;
-        hpBar.gameObject.SetActive(type == EnemyType.Boss);
+        hpBar.gameObject.SetActive(type == EnemyType.Boss || type == EnemyType.BanditChief);
     }
 
     // Chase the nearest player who is still up; downed players are left alone.
@@ -303,7 +367,13 @@ public class Enemy : MonoBehaviour
         switch (type)
         {
             case EnemyType.Charger: move = UpdateCharger(direction, distance); break;
-            case EnemyType.Spitter: move = UpdateSpitter(direction, distance); break;
+            case EnemyType.Spitter:
+            case EnemyType.Slinger: move = UpdateSpitter(direction, distance); break;
+            case EnemyType.Thief: move = Chase(direction, distance, moveSpeed); break;
+            case EnemyType.BanditChief:
+                float fury = health < maxHealth * 0.5f ? 1.4f : 1f;
+                move = Chase(direction, distance, moveSpeed * fury);
+                break;
             case EnemyType.Boss: move = UpdateBoss(direction, distance); break;
             case EnemyType.Brute:
                 float rage = health < maxHealth * 0.5f ? 1.5f : 1f;

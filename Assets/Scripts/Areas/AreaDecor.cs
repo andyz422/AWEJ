@@ -64,6 +64,12 @@ public class AreaDecor
             }
         }
 
+        // Room for each villager to stand and be talked to.
+        foreach (NpcDef npc in area.npcs)
+        {
+            Block(npc.position, 2f, 2f);
+        }
+
         BlockGate(area.exitSide, area.exitOffset);
         BlockGate(area.entrySide, area.entryOffset);
         Block(area.startPosition, 5f, 5f);
@@ -153,8 +159,8 @@ public class AreaDecor
         Signpost(new Vector3(7f, 0f, -14f), "North Gate:\nWhispering Grove");
         Block(new Vector2(7f, -14f), 2.5f, 1.5f);
 
-        Well(new Vector3(-12f, 0f, -38f));
-        Block(new Vector2(-12f, -38f), 3f, 3f);
+        Well(new Vector3(-14f, 0f, -27f));
+        Block(new Vector2(-14f, -27f), 3f, 3f);
 
         Color[] leaves = { new Color(0.25f, 0.55f, 0.2f), new Color(0.35f, 0.6f, 0.25f), new Color(0.2f, 0.45f, 0.18f) };
         Scatter(28, 2.6f, p => Tree(p, leaves[rng.Next(leaves.Length)], 1f));

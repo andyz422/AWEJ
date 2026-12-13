@@ -66,7 +66,7 @@ public class BattleArena : MonoBehaviour
         System.Collections.Generic.List<EnemyType> pool = new System.Collections.Generic.List<EnemyType>();
         foreach (EnemyType t in wave)
         {
-            if (t != EnemyType.Boss)
+            if (t != EnemyType.Boss && t != EnemyType.BanditChief)
             {
                 pool.Add(t);
             }
@@ -133,7 +133,8 @@ public class BattleArena : MonoBehaviour
                 PartyState.Instance.MarkCleared(building.id);
             }
 
-            Toast((firstClear ? "First clear! " : "Cleared again! ") + "+" + reward + " coins\nThe doors are open.", 4f);
+            string story = firstClear && !string.IsNullOrEmpty(building.battle.victoryMessage) ? building.battle.victoryMessage + "\n" : "";
+            Toast(story + (firstClear ? "First clear! " : "Cleared again! ") + "+" + reward + " coins\nThe doors are open.", 5f);
         }
 
         SetSharedInProgress(false);
@@ -191,7 +192,7 @@ public class BattleArena : MonoBehaviour
     {
         pendingSpawns++;
 
-        float size = type == EnemyType.Boss ? 5f : type == EnemyType.Brute ? 2.8f : 1.8f;
+        float size = type == EnemyType.Boss ? 5f : type == EnemyType.Brute || type == EnemyType.BanditChief ? 2.8f : 1.8f;
         ShowTelegraph(position, size);
         if (Net.Active && PartyState.Instance != null)
         {

@@ -220,6 +220,7 @@ public static class AreaBuilder
 
         float doorDepth = b.DoorDepth;
         bool isShop = b.type == BuildingType.Shop;
+        bool isHome = b.type == BuildingType.Home;
         Vector3 doorFront = new Vector3(0f, 0f, -doorDepth);
 
         // Blender model, if there is one: it brings its own door, mat and sign.
@@ -232,20 +233,32 @@ public static class AreaBuilder
         {
             WorldKit.Prim(PrimitiveType.Cube, t, doorFront + new Vector3(0f, 1.5f, -0.1f), new Vector3(2.4f, 3f, 0.25f), DoorColor, false);
             WorldKit.Prim(PrimitiveType.Cube, t, doorFront + new Vector3(0f, 3.1f, -0.15f), new Vector3(2.9f, 0.3f, 0.3f), b.trimColor, false);
-            WorldKit.Prim(PrimitiveType.Cube, t, doorFront + new Vector3(0f, 0.01f, -1.2f), new Vector3(2.6f, 0.02f, 2f), isShop ? new Color(0.75f, 0.6f, 0.2f) : new Color(0.6f, 0.15f, 0.12f), false);
-            BuildDoorIcon(t, doorFront + new Vector3(0f, 3.9f, -0.3f), isShop);
+            Color mat = isHome ? new Color(0.45f, 0.55f, 0.3f) : isShop ? new Color(0.75f, 0.6f, 0.2f) : new Color(0.6f, 0.15f, 0.12f);
+            WorldKit.Prim(PrimitiveType.Cube, t, doorFront + new Vector3(0f, 0.01f, -1.2f), new Vector3(2.6f, 0.02f, 2f), mat, false);
+            if (!isHome)
+            {
+                BuildDoorIcon(t, doorFront + new Vector3(0f, 3.9f, -0.3f), isShop);
+            }
         }
 
         string kind;
-        if (isShop)
+        if (isHome)
         {
-            kind = "<color=#ffd34d>SHOP</color>";
+            kind = "";
+        }
+        else if (isShop)
+        {
+            kind = "\n<color=#ffd34d>SHOP</color>";
+        }
+        else if (cleared)
+        {
+            kind = "\n<color=#7dff8a>BATTLE - CLEARED</color>";
         }
         else
         {
-            kind = cleared ? "<color=#7dff8a>BATTLE - CLEARED</color>" : "<color=#ff6a5a>BATTLE</color>";
+            kind = "\n<color=#ff6a5a>" + (string.IsNullOrEmpty(b.battleTag) ? "BATTLE" : b.battleTag) + "</color>";
         }
-        WorldKit.Label(t, new Vector3(0f, labelHeight + 1.8f, 0f), b.name + "\n" + kind, Color.white, 0.14f);
+        WorldKit.Label(t, new Vector3(0f, labelHeight + 1.8f, 0f), b.name + kind, Color.white, isHome ? 0.11f : 0.14f);
 
         return Interactable.Create(t, doorFront + new Vector3(0f, 0f, -1.5f), 2.8f, null, null);
     }

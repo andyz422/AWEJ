@@ -105,6 +105,7 @@ public class NetAutoTest : MonoBehaviour
         yield return WaitFor(() => GM != null, 10f);
         GM.playerCharacter = "pip";
         GM.ResetRun();
+        GM.storyIntroShown = true; // skip the opening story so it doesn't pause the test
         Check(NetSession.Ensure().HostLan(), "host started");
 
         yield return WaitFor(() => NetworkManager.Singleton.ConnectedClientsIds.Count >= 2, 90f);
@@ -126,11 +127,11 @@ public class NetAutoTest : MonoBehaviour
 
         // Door vote into a battle building.
         yield return new WaitForSeconds(1f);
-        PartyState.Instance.RequestTravel(0, "training_barn", AreaEntry.IntoBuilding, "", "", "Enter Training Barn?", GM.loopCount);
+        PartyState.Instance.RequestTravel(0, "tavern", AreaEntry.IntoBuilding, "", "", "Enter The Hearth & Kettle?", GM.loopCount);
         yield return WaitFor(() => PartyState.Instance.Vote.Value.active, 5f);
         Check(PartyState.Instance.Vote.Value.active, "vote started");
-        yield return WaitFor(() => GM.currentBuilding == "training_barn", 30f);
-        Check(GM.currentBuilding == "training_barn", "vote passed and party entered the Training Barn");
+        yield return WaitFor(() => GM.currentBuilding == "tavern", 30f);
+        Check(GM.currentBuilding == "tavern", "vote passed and party entered the tavern");
 
         // Scaled waves.
         yield return WaitFor(() => Enemy.Alive.Count > 0, 20f);
@@ -152,7 +153,7 @@ public class NetAutoTest : MonoBehaviour
         Check(!PartyState.Instance.BattleInProgress.Value, "battle won");
         yield return new WaitForSeconds(2f);
         Check(peakCoins > coinsBefore, "shared purse grew (" + coinsBefore + " -> peak " + peakCoins + ")");
-        Check(GM.IsBattleCleared("training_barn"), "battle recorded as cleared");
+        Check(GM.IsBattleCleared("tavern"), "battle recorded as cleared");
 
         // Guest bought an upgrade from the shared purse: the purse paid, only the guest got stronger.
         guest = FindPlayer(false);
@@ -199,7 +200,7 @@ public class NetAutoTest : MonoBehaviour
         Check(!guest.Downed.Value && guest.Health.Value > 0, "guest revived (hp=" + guest.Health.Value + "/" + guest.MaxHealth.Value + ")");
 
         // Vote back outside.
-        PartyState.Instance.RequestTravel(0, "", AreaEntry.FromBuilding, "training_barn", "", "Leave Training Barn?", GM.loopCount);
+        PartyState.Instance.RequestTravel(0, "", AreaEntry.FromBuilding, "tavern", "", "Leave The Hearth & Kettle?", GM.loopCount);
         yield return WaitFor(() => GM.currentBuilding == "", 30f);
         Check(GM.currentBuilding == "", "vote passed and party left the building");
 
@@ -260,6 +261,7 @@ public class NetAutoTest : MonoBehaviour
             && !NetworkManager.Singleton.IsListening, 10f);
         yield return new WaitForSeconds(2f);
         GM.ResetRun(); // a fresh profile, like a player relaunching the app
+        GM.storyIntroShown = true; // skip the opening story so it doesn't pause the test
         GM.playerCharacter = "mochi";
         Check(GM.maxPlayerHealth == PlayerProfile.StartHealth, "profile reset before rejoining");
         Check(NetSession.Ensure().JoinLan("127.0.0.1"), "rejoin started");
@@ -273,6 +275,7 @@ public class NetAutoTest : MonoBehaviour
         yield return WaitFor(() => GM != null, 10f);
         GM.playerCharacter = "mochi";
         GM.ResetRun();
+        GM.storyIntroShown = true; // skip the opening story so it doesn't pause the test
         yield return new WaitForSeconds(4f); // give the host time to start listening
         Check(NetSession.Ensure().JoinLan("127.0.0.1"), "client started");
         bool ended = false;
@@ -301,7 +304,7 @@ public class NetAutoTest : MonoBehaviour
                     party.SendVote(true);
                     Log("voted yes on '" + party.Vote.Value.title + "'");
                 }
-                if (!bought && party.Coins.Value >= 20 && GM.currentBuilding == "training_barn" && !party.BattleInProgress.Value)
+                if (!bought && party.Coins.Value >= 20 && GM.currentBuilding == "tavern" && !party.BattleInProgress.Value)
                 {
                     bought = true;
                     Log("buying hp upgrade: " + ShopCatalog.Purchase("hp"));

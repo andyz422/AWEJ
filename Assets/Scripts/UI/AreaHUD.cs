@@ -105,9 +105,168 @@ public class AreaHUD : MonoBehaviour
         SetAlpha(toastText, 0f);
         SetAlpha(bannerText, 0f);
 
+        BuildDialoguePanel();
+
         if (MobileControls.ShouldShow)
         {
             MobileControls.Create();
+        }
+    }
+
+    // ---------------------------------------------------------------- story dialogue
+
+    const float CharactersPerSecond = 55f;
+
+    private GameObject dialoguePanel;
+    private Text dialogueName;
+    private Text dialogueBody;
+    private Text dialogueHint;
+    private string[] dialogueLines;
+    private int dialogueIndex;
+    private float dialogueReveal;
+    private int dialogueOpenedFrame;
+    private System.Action dialogueDone;
+
+    // The frame the last dialogue closed, so the press that closed it doesn't also open the next one.
+    public int DialogueClosedFrame { get; private set; } = -10;
+
+    public bool InDialogue
+    {
+        get { return dialoguePanel != null && dialoguePanel.activeSelf; }
+    }
+
+    void BuildDialoguePanel()
+    {
+        RectTransform panel = Panel(transform, "Dialogue", new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(1300f, 270f));
+        panel.GetComponent<Image>().color = new Color(0.08f, 0.06f, 0.05f, 0.88f);
+        dialoguePanel = panel.gameObject;
+
+        dialogueName = MakeText(panel, "Speaker", new Vector2(36f, -18f), new Vector2(1228f, 46f), 34, TextAnchor.UpperLeft, FontStyle.Bold);
+        dialogueName.color = new Color(1f, 0.83f, 0.4f);
+        dialogueBody = MakeText(panel, "Line", new Vector2(36f, -70f), new Vector2(1228f, 150f), 31, TextAnchor.UpperLeft, FontStyle.Normal);
+        dialogueBody.lineSpacing = 1.1f;
+        dialogueHint = MakeText(panel, "Hint", new Vector2(36f, -222f), new Vector2(1228f, 36f), 22, TextAnchor.LowerRight, FontStyle.Italic);
+        dialogueHint.color = new Color(0.8f, 0.78f, 0.72f);
+
+        dialoguePanel.SetActive(false);
+    }
+
+    // Shows lines one at a time in a box at the bottom; the player and other input are paused until it closes.
+    public void ShowDialogue(string speaker, string[] lines, System.Action onDone = null)
+    {
+        if (lines == null || lines.Length == 0)
+        {
+            if (onDone != null) onDone();
+            return;
+        }
+
+        dialogueLines = lines;
+        dialogueIndex = 0;
+        dialogueReveal = 0f;
+        dialogueOpenedFrame = Time.frameCount;
+        dialogueDone = onDone;
+        dialogueName.text = speaker;
+        dialogueName.gameObject.SetActive(!string.IsNullOrEmpty(speaker));
+        dialoguePanel.SetActive(true);
+        SetPrompt(null);
+
+        GameManager gm = GameManager.Instance;
+        if (gm != null)
+        {
+            gm.isInDialogue = true;
+        }
+        UpdateDialogueText();
+    }
+
+    void UpdateDialogue()
+    {
+        if (!InDialogue)
+        {
+            return;
+        }
+
+        string line = dialogueLines[dialogueIndex];
+        dialogueReveal += Time.deltaTime * CharactersPerSecond;
+
+        // Skip the press that opened the box.
+        bool advance = Time.frameCount > dialogueOpenedFrame + 1 && AdvancePressed();
+        if (advance)
+        {
+            if (dialogueReveal < line.Length)
+            {
+                dialogueReveal = line.Length; // finish the line first
+            }
+            else if (dialogueIndex + 1 < dialogueLines.Length)
+            {
+                dialogueIndex++;
+                dialogueReveal = 0f;
+            }
+            else
+            {
+                CloseDialogue();
+                return;
+            }
+        }
+        UpdateDialogueText();
+    }
+
+    void UpdateDialogueText()
+    {
+        string line = dialogueLines[dialogueIndex];
+        int shown = Mathf.Clamp(Mathf.FloorToInt(dialogueReveal), 0, line.Length);
+        dialogueBody.text = line.Substring(0, shown);
+
+        bool last = dialogueIndex + 1 >= dialogueLines.Length;
+        string key = MobileControls.Instance != null ? "Tap" : "Press E";
+        dialogueHint.text = shown < line.Length ? "" : key + (last ? " to close" : " to continue") + "   (" + (dialogueIndex + 1) + "/" + dialogueLines.Length + ")";
+    }
+
+    bool AdvancePressed()
+    {
+        if (MobileControls.InteractPressed)
+        {
+            return true;
+        }
+
+        UnityEngine.InputSystem.Keyboard keyboard = UnityEngine.InputSystem.Keyboard.current;
+        if (keyboard != null && (keyboard.eKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame))
+        {
+            return true;
+        }
+
+        UnityEngine.InputSystem.Mouse mouse = UnityEngine.InputSystem.Mouse.current;
+        if (mouse != null && mouse.leftButton.wasPressedThisFrame)
+        {
+            return true;
+        }
+
+        UnityEngine.InputSystem.Gamepad pad = UnityEngine.InputSystem.Gamepad.current;
+        if (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame))
+        {
+            return true;
+        }
+
+        UnityEngine.InputSystem.Touchscreen screen = UnityEngine.InputSystem.Touchscreen.current;
+        return screen != null && screen.primaryTouch.press.wasPressedThisFrame;
+    }
+
+    void CloseDialogue()
+    {
+        dialoguePanel.SetActive(false);
+        DialogueClosedFrame = Time.frameCount;
+        dialogueLines = null;
+
+        GameManager gm = GameManager.Instance;
+        if (gm != null)
+        {
+            gm.isInDialogue = false;
+        }
+
+        System.Action done = dialogueDone;
+        dialogueDone = null;
+        if (done != null)
+        {
+            done();
         }
     }
 
@@ -455,6 +614,7 @@ public class AreaHUD : MonoBehaviour
         }
 
         UpdatePartyPanel();
+        UpdateDialogue();
 
         toastTimer -= Time.deltaTime;
         SetAlpha(toastText, FadeAlpha(toastTimer, toastDuration));

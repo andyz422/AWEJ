@@ -97,6 +97,8 @@ public class GameManager : MonoBehaviour
     public string pendingMessage = "";
     public int loopCount = 0;
     public List<string> clearedBattles = new List<string>();
+    // The opening story is told once per new game.
+    public bool storyIntroShown = false;
 
     [Header("Character")]
     // Chosen on the character select screen before NewGame(); see PlayerCharacters.
@@ -140,6 +142,7 @@ public class GameManager : MonoBehaviour
         pendingMessage = "";
         loopCount = 0;
         clearedBattles.Clear();
+        storyIntroShown = false;
     }
 
     public int GetUpgradeLevel(string upgradeId)

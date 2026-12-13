@@ -297,7 +297,21 @@ public class AreaManager : MonoBehaviour
             BuildingDef b = building;
             Interactable door = AreaBuilder.BuildBuilding(world, b, gm.IsBattleCleared(b.id));
             door.prompt = () => BuildingPrompt(b);
-            door.onInteract = () => Travel(gm.currentArea, b.id, AreaEntry.IntoBuilding, "", "");
+            if (b.type == BuildingType.Home)
+            {
+                door.onInteract = () => hud.ShowDialogue(b.name, b.doorLines);
+            }
+            else
+            {
+                door.onInteract = () => Travel(gm.currentArea, b.id, AreaEntry.IntoBuilding, "", "");
+            }
+        }
+
+        foreach (NpcDef npc in Area.npcs)
+        {
+            NpcDef n = npc;
+            Transform villager = Villager.Build(world, n);
+            Interactable.Create(villager, Vector3.zero, 2.6f, () => "[E] Talk to " + n.name, () => TalkToVillager(n));
         }
 
         new AreaDecor(Area, world).Build();
@@ -308,8 +322,19 @@ public class AreaManager : MonoBehaviour
         FindOutdoorSpawn(out spawn, out yaw);
     }
 
+    void TalkToVillager(NpcDef n)
+    {
+        bool after = !string.IsNullOrEmpty(n.afterBattle) && gm.IsBattleCleared(n.afterBattle) && n.afterLines.Length > 0;
+        hud.ShowDialogue(n.name, after ? n.afterLines : n.lines);
+    }
+
     string BuildingPrompt(BuildingDef b)
     {
+        if (b.type == BuildingType.Home)
+        {
+            return "[E] Knock on the door\n" + b.name;
+        }
+
         if (b.type == BuildingType.Shop)
         {
             return "[E] Enter " + b.name + "\nShop";
@@ -553,6 +578,13 @@ public class AreaManager : MonoBehaviour
         {
             hud.Toast(Area.tagline, 3f);
         }
+
+        // A new game opens with the story of this place.
+        if (Building == null && gm.currentArea == 0 && gm.loopCount == 0 && !gm.storyIntroShown && Area.introStory.Length > 0)
+        {
+            gm.storyIntroShown = true;
+            hud.ShowDialogue(Area.name, Area.introStory);
+        }
     }
 
     static float YawOf(Vector3 direction)
@@ -582,7 +614,8 @@ public class AreaManager : MonoBehaviour
             }
         }
 
-        if (travelling || gm.isTransitioning || gm.isInDialogue)
+        // Also wait a frame after a dialogue closes, so the press that closed it doesn't start it again.
+        if (travelling || gm.isTransitioning || gm.isInDialogue || Time.frameCount <= hud.DialogueClosedFrame + 1)
         {
             hud.SetPrompt(null);
             return;

@@ -1,7 +1,8 @@
 using UnityEngine;
 
 public enum WallSide { North, South, East, West }
-public enum BuildingType { Shop, Battle }
+// Home: a lived-in building that can't be entered; knocking shows its doorLines.
+public enum BuildingType { Shop, Battle, Home }
 public enum BuildingStyle { House, Tent, Hut, Mushroom, Dome, Tower, Arena, Stump }
 public enum AreaTheme { Town, Forest, Desert, Snow, Volcano }
 
@@ -12,6 +13,28 @@ public class BattleDef
     public int repeatReward;
     public Vector2 arenaSize = new Vector2(36f, 30f);
     public int coverPillars = 4;
+    // Optional story line added to the first-clear message.
+    public string victoryMessage = "";
+}
+
+// A villager standing outdoors. Talking shows `lines`; once `afterBattle` is cleared they say `afterLines` instead.
+public class NpcDef
+{
+    public string name;
+    public Vector2 position;
+    // Yaw in degrees, same convention as buildings: 0 faces south.
+    public float facing;
+    public float scale = 1f;
+    public Color clothes = new Color(0.5f, 0.6f, 0.8f);
+    public Color skin = new Color(1f, 0.85f, 0.7f);
+    public Color hair = new Color(0.4f, 0.25f, 0.15f);
+    // Clear (alpha 0) for no hat.
+    public Color hat = Color.clear;
+    public bool apron = false;
+
+    public string[] lines = new string[0];
+    public string afterBattle = "";
+    public string[] afterLines = new string[0];
 }
 
 public class BuildingDef
@@ -37,6 +60,11 @@ public class BuildingDef
 
     // Battle
     public BattleDef battle;
+    // Replaces "BATTLE" on the sign until the battle is won, e.g. "TAKEN BY THIEVES".
+    public string battleTag = "";
+
+    // Home: who lives here and what they say when you knock.
+    public string[] doorLines = new string[0];
 
     // Interior look
     public string interiorFloorMaterial = "";
@@ -131,6 +159,9 @@ public class AreaDef
     public float fogDensity = 0f;
 
     public BuildingDef[] buildings = new BuildingDef[0];
+    public NpcDef[] npcs = new NpcDef[0];
+    // Told once, the first time a new game arrives here.
+    public string[] introStory = new string[0];
     public PathDef[] paths = new PathDef[0];
     public HazardDef[] hazards = new HazardDef[0];
 
@@ -209,6 +240,9 @@ public static class AreaDatabase
     static readonly EnemyType P = EnemyType.Spitter;
     static readonly EnemyType B = EnemyType.Brute;
     static readonly EnemyType K = EnemyType.Boss;
+    static readonly EnemyType T = EnemyType.Thief;
+    static readonly EnemyType L = EnemyType.Slinger;
+    static readonly EnemyType X = EnemyType.BanditChief;
 
     private static AreaDef[] areas;
 
@@ -218,7 +252,7 @@ public static class AreaDatabase
         {
             if (areas == null)
             {
-                areas = new[] { DustyCrossroads(), WhisperingGrove(), SunscorchDunes(), FrostpeakHollow(), MoltenCitadel() };
+                areas = new[] { Willowbrook(), WhisperingGrove(), SunscorchDunes(), FrostpeakHollow(), MoltenCitadel() };
             }
             return areas;
         }
@@ -239,30 +273,48 @@ public static class AreaDatabase
         return enemies;
     }
 
-    static AreaDef DustyCrossroads()
+    // Level 1: the heroes' home village. Thieves have seized the tavern and demand food from everyone.
+    static AreaDef Willowbrook()
     {
+        const string tavern = "tavern";
+
         return new AreaDef
         {
-            name = "Dusty Crossroads",
-            tagline = "A sleepy frontier town",
+            name = "Willowbrook",
+            tagline = "A quaint village by a lazy brook... and home",
             theme = AreaTheme.Town,
-            size = new Vector2(100f, 100f),
+            size = new Vector2(110f, 110f),
             seed = 11,
             groundMaterial = "T_YFGM_GrassLeafs02_s", groundColor = new Color(0.35f, 0.55f, 0.25f),
             wallMaterial = "M_YFGM_SandySoil", wallColor = new Color(0.75f, 0.62f, 0.45f),
             pathMaterial = "M_YFGM_SoilGravel01", pathColor = new Color(0.6f, 0.55f, 0.45f),
             exitSide = WallSide.North, exitOffset = 0f,
-            startPosition = new Vector2(0f, -30f),
+            startPosition = new Vector2(0f, -36f),
             skyColor = new Color(0.55f, 0.75f, 0.95f),
             ambientColor = new Color(0.55f, 0.55f, 0.6f),
+
+            introStory = new[]
+            {
+                "Nestled between rolling green hills and a lazy, babbling brook lies Willowbrook: a quaint little village where the bread is always warm and everyone knows your name.",
+                "In a cozy cottage on the south lane live four young friends: Bean, Mochi, Sprout and Pip. Each dreams of adventure, and each has been quietly learning a little magic.",
+                "But three nights ago, a band of thieves crept down from the hills. They seized the Hearth & Kettle, the village's beloved tavern, and made it their hideout.",
+                "Now, every morning, the thieves pound on doors and demand food: bread, cheese, apples, stew. The frightened villagers hand it over, and the pantries are running bare.",
+                "Talk to your neighbors and hear what they've been through. Then march into the Hearth & Kettle and drive the thieves out of Willowbrook!"
+            },
+
             paths = new[]
             {
-                new PathDef(0f, -50f, 0f, 50f, 8f),
+                new PathDef(0f, -55f, 0f, 55f, 8f),
                 new PathDef(-17f, 18f, 0f, 18f, 4f),
                 new PathDef(-17f, -18f, 0f, -18f, 4f),
                 new PathDef(0f, 18f, 17f, 18f, 4f),
-                new PathDef(0f, -18f, 17f, -18f, 4f)
+                new PathDef(0f, -18f, 17f, -18f, 4f),
+                new PathDef(-17f, 38f, 0f, 38f, 4f),
+                new PathDef(0f, 38f, 17f, 38f, 4f),
+                new PathDef(-17f, -38f, 0f, -38f, 4f),
+                new PathDef(0f, -38f, 17f, -38f, 4f)
             },
+
             buildings = new[]
             {
                 new BuildingDef
@@ -271,7 +323,12 @@ public static class AreaDatabase
                     position = new Vector2(-24f, 18f), size = new Vector2(12f, 10f), facing = -90f,
                     bodyColor = new Color(0.95f, 0.88f, 0.7f), roofColor = new Color(0.25f, 0.45f, 0.7f),
                     stock = new[] { "potion", "hp", "boots", "dmg" },
-                    shopkeeperLines = new[] { "Welcome, traveler! Stock up before heading north.", "The gate north only opens for proven fighters." }
+                    shopkeeperLines = new[]
+                    {
+                        "Welcome, dears. Take what you need; the thieves have taken everything else.",
+                        "They cleaned out my cheese wheels last night. Every last one!",
+                        "The north gate stays sealed until Willowbrook is safe again."
+                    }
                 },
                 new BuildingDef
                 {
@@ -279,19 +336,26 @@ public static class AreaDatabase
                     position = new Vector2(-24f, -18f), size = new Vector2(10f, 10f), facing = -90f,
                     bodyColor = new Color(0.62f, 0.6f, 0.58f), roofColor = new Color(0.8f, 0.55f, 0.15f),
                     stock = new[] { "twin", "repeater", "rate" },
-                    shopkeeperLines = new[] { "Wands, staves, spellbooks! Mind the sparks.", "Press Q or 1/2 to swap between spells you own." },
+                    shopkeeperLines = new[]
+                    {
+                        "Wands, staves, spellbooks! Mind the sparks.",
+                        "Press Q or 1/2 to swap between spells you own.",
+                        "Those thieves are no match for proper magic. Show them!"
+                    },
                     interiorFloorColor = new Color(0.4f, 0.4f, 0.42f), interiorWallColor = new Color(0.6f, 0.55f, 0.5f)
                 },
                 new BuildingDef
                 {
-                    id = "training_barn", name = "Training Barn", type = BuildingType.Battle, style = BuildingStyle.House,
-                    position = new Vector2(24f, 18f), size = new Vector2(14f, 12f), facing = 90f,
-                    bodyColor = new Color(0.7f, 0.18f, 0.15f), roofColor = new Color(0.35f, 0.3f, 0.28f), trimColor = Color.white,
-                    interiorFloorMaterial = "M_YFGM_Dry01", interiorWallColor = new Color(0.55f, 0.2f, 0.16f),
+                    id = tavern, name = "The Hearth & Kettle", type = BuildingType.Battle, style = BuildingStyle.House,
+                    position = new Vector2(25f, 18f), size = new Vector2(16f, 12f), facing = 90f,
+                    bodyColor = new Color(0.93f, 0.8f, 0.6f), roofColor = new Color(0.55f, 0.22f, 0.16f), trimColor = new Color(0.32f, 0.2f, 0.11f),
+                    battleTag = "TAKEN BY THIEVES",
+                    interiorFloorMaterial = "M_YFGM_Dry01", interiorWallColor = new Color(0.62f, 0.42f, 0.26f),
                     battle = new BattleDef
                     {
-                        waves = new[] { W(S, S, S), W(S, S, S, S), W(S, S, C) },
-                        reward = 30, repeatReward = 8, arenaSize = new Vector2(32f, 26f)
+                        waves = new[] { W(T, T, T), W(T, L, T, L), W(X, T, T) },
+                        reward = 30, repeatReward = 8, arenaSize = new Vector2(32f, 26f),
+                        victoryMessage = "The thieves flee into the hills! The Hearth & Kettle is free."
                     }
                 },
                 new BuildingDef
@@ -304,6 +368,199 @@ public static class AreaDatabase
                     {
                         waves = new[] { W(S, S, C), W(C, C, S, S), W(B) },
                         reward = 40, repeatReward = 10
+                    }
+                },
+                new BuildingDef
+                {
+                    id = "heroes_cottage", name = "Your Cottage", type = BuildingType.Home, style = BuildingStyle.House,
+                    position = new Vector2(-22f, -38f), size = new Vector2(10f, 9f), facing = -90f,
+                    bodyColor = new Color(1f, 0.93f, 0.8f), roofColor = new Color(0.35f, 0.55f, 0.35f), trimColor = new Color(0.45f, 0.3f, 0.18f),
+                    doorLines = new[]
+                    {
+                        "Home sweet home. Four little beds, a crackling hearth, and a shelf of half-read spellbooks.",
+                        "No time to nap now. Willowbrook needs you!"
+                    }
+                },
+                new BuildingDef
+                {
+                    id = "bakery", name = "Hilda's Bakery", type = BuildingType.Home, style = BuildingStyle.House,
+                    position = new Vector2(-22f, 38f), size = new Vector2(10f, 9f), facing = -90f,
+                    bodyColor = new Color(0.98f, 0.82f, 0.62f), roofColor = new Color(0.7f, 0.35f, 0.2f), trimColor = new Color(0.5f, 0.3f, 0.15f),
+                    doorLines = new[] { "The ovens are cold. A note on the door reads: \"Out of flour. Thieves took it all. - Hilda\"" }
+                },
+                new BuildingDef
+                {
+                    id = "mill_house", name = "Mill House", type = BuildingType.Home, style = BuildingStyle.House,
+                    position = new Vector2(22f, 38f), size = new Vector2(10f, 9f), facing = 90f,
+                    bodyColor = new Color(0.82f, 0.74f, 0.6f), roofColor = new Color(0.4f, 0.3f, 0.25f), trimColor = new Color(0.35f, 0.25f, 0.15f),
+                    doorLines = new[] { "Sacks of grain used to be stacked by this door. Now there's just a broken padlock." }
+                },
+                new BuildingDef
+                {
+                    id = "chapel", name = "Village Chapel", type = BuildingType.Home, style = BuildingStyle.Tower,
+                    position = new Vector2(22f, -38f), size = new Vector2(9f, 9f), facing = 90f,
+                    bodyColor = new Color(0.92f, 0.92f, 0.9f), roofColor = new Color(0.3f, 0.35f, 0.55f), trimColor = new Color(0.55f, 0.5f, 0.45f),
+                    doorLines = new[] { "Candles flicker inside. Someone has left a small prayer for the thieves to go away... and one for them to find their own supper." }
+                }
+            },
+
+            npcs = new[]
+            {
+                new NpcDef
+                {
+                    name = "Mayor Bramble", position = new Vector2(5f, -9f), facing = 180f,
+                    clothes = new Color(0.45f, 0.2f, 0.45f), hair = new Color(0.85f, 0.85f, 0.85f), hat = new Color(0.15f, 0.12f, 0.12f),
+                    lines = new[]
+                    {
+                        "Ah, my young friends! Thank goodness you're here.",
+                        "Three nights ago a gang of thieves stormed the Hearth & Kettle and threw poor Rosie out of her own tavern.",
+                        "Every morning they bang on our doors demanding food. Bread, cheese, stew... whatever we have, they take.",
+                        "If this goes on, Willowbrook will go hungry before the harvest. We're simple folk. We can't fight them.",
+                        "But you four have been practicing your magic, haven't you? Please... drive them out of the tavern!"
+                    },
+                    afterBattle = tavern,
+                    afterLines = new[]
+                    {
+                        "You did it! The thieves are gone and the Hearth & Kettle is ours again!",
+                        "Willowbrook owes you a great debt. Tonight, we feast, with food that's actually ours!"
+                    }
+                },
+                new NpcDef
+                {
+                    name = "Rosie the Innkeeper", position = new Vector2(10f, 24f), facing = 180f,
+                    clothes = new Color(0.75f, 0.3f, 0.3f), hair = new Color(0.7f, 0.3f, 0.12f), apron = true,
+                    lines = new[]
+                    {
+                        "That's my tavern, the Hearth & Kettle. Thirty years my family's poured cider in there.",
+                        "They kicked down the door, ate everything in the pantry, and now they sleep on my tables!",
+                        "I can hear them in there, laughing and banging their mugs. It breaks my heart.",
+                        "Their leader wears a big feathered hat and calls himself the Bandit Chief. Be careful in there."
+                    },
+                    afterBattle = tavern,
+                    afterLines = new[]
+                    {
+                        "My tavern! You got it back! Oh, I could hug all four of you.",
+                        "Hot cider's on the house for you lot. Forever."
+                    }
+                },
+                new NpcDef
+                {
+                    name = "Hilda the Baker", position = new Vector2(-11f, 42f), facing = 180f,
+                    clothes = new Color(0.95f, 0.95f, 0.92f), hair = new Color(0.85f, 0.7f, 0.4f), hat = new Color(1f, 1f, 1f), apron = true,
+                    lines = new[]
+                    {
+                        "Every morning, before the rooster even crows, they come for my bread.",
+                        "Twelve loaves, they want. Twelve! And if I'm short, they knock over my flour sacks.",
+                        "I've been baking since I was your age, and I've never been so frightened to light my oven."
+                    },
+                    afterBattle = tavern,
+                    afterLines = new[]
+                    {
+                        "I baked my first loaf for nobody but us this morning. It smelled like freedom!",
+                        "Come by any time. There's always a warm roll for Willowbrook's heroes."
+                    }
+                },
+                new NpcDef
+                {
+                    name = "Old Farmer Tobin", position = new Vector2(-9f, 6f), facing = 90f,
+                    clothes = new Color(0.35f, 0.45f, 0.65f), hair = new Color(0.75f, 0.75f, 0.72f), hat = new Color(0.85f, 0.72f, 0.4f),
+                    lines = new[]
+                    {
+                        "Hmph. Took my whole apple harvest, they did. Every basket.",
+                        "Said if I hid any more, they'd take my goat too. My Clover! Can you imagine?",
+                        "In my day we'd have chased 'em off with pitchforks. But my knees aren't what they were."
+                    },
+                    afterBattle = tavern,
+                    afterLines = new[]
+                    {
+                        "Ha! Ran off like scalded cats, I hear. Good riddance.",
+                        "Clover's safe, and there'll be apples again come autumn. Thank you, young ones."
+                    }
+                },
+                new NpcDef
+                {
+                    name = "Little Wren", position = new Vector2(-8f, -31f), facing = 180f, scale = 0.7f,
+                    clothes = new Color(0.95f, 0.75f, 0.3f), hair = new Color(0.3f, 0.18f, 0.1f),
+                    lines = new[]
+                    {
+                        "Are you going to fight the thieves? Are you? Are you?!",
+                        "Mama says I can't play outside after dark anymore. The thieves are scary. One of them growled at me!",
+                        "If you beat them, can you teach me a magic spell? Just a little one?"
+                    },
+                    afterBattle = tavern,
+                    afterLines = new[]
+                    {
+                        "You WON! I saw the thieves running up the hill! Whoosh!",
+                        "When I grow up I'm gonna be a hero just like you!"
+                    }
+                },
+                new NpcDef
+                {
+                    name = "Granny Fern", position = new Vector2(-12f, -46f), facing = 0f,
+                    clothes = new Color(0.45f, 0.6f, 0.45f), hair = new Color(0.92f, 0.92f, 0.95f),
+                    lines = new[]
+                    {
+                        "Good morning, my dears. I've been your neighbor since you were all knee-high.",
+                        "Those ruffians took my soup pot right off the stove. My grandmother's pot!",
+                        "I'm too old to be frightened, but I worry for the little ones. You'll be careful, won't you?"
+                    },
+                    afterBattle = tavern,
+                    afterLines = new[]
+                    {
+                        "Rosie found my soup pot behind the tavern bar. Not a scratch on it!",
+                        "I always knew you four were special. Now the whole village knows it too."
+                    }
+                },
+                new NpcDef
+                {
+                    name = "Odo the Miller", position = new Vector2(11f, 44f), facing = 180f,
+                    clothes = new Color(0.6f, 0.5f, 0.35f), hair = new Color(0.25f, 0.2f, 0.15f), hat = new Color(0.45f, 0.35f, 0.25f),
+                    lines = new[]
+                    {
+                        "They broke the lock on my grain store and hauled off every sack.",
+                        "No grain, no flour. No flour, no bread. No bread... well, Hilda's beside herself.",
+                        "I'd stand up to them, honest I would. But there are so many of them, and they carry knives."
+                    },
+                    afterBattle = tavern,
+                    afterLines = new[]
+                    {
+                        "Found half my grain stacked in the tavern cellar! The mill's turning again.",
+                        "Hilda will have flour by tomorrow. You've saved more than you know."
+                    }
+                },
+                new NpcDef
+                {
+                    name = "Sister Maple", position = new Vector2(10f, -44f), facing = 180f,
+                    clothes = new Color(0.3f, 0.35f, 0.55f), hair = new Color(0.55f, 0.35f, 0.2f), hat = new Color(0.95f, 0.95f, 0.95f),
+                    lines = new[]
+                    {
+                        "Peace be with you, children. These are troubled days for Willowbrook.",
+                        "Folk come to the chapel to pray, but mostly they come because they're afraid to be home alone.",
+                        "The thieves even took the bread we set aside for the poor. Have they no shame?"
+                    },
+                    afterBattle = tavern,
+                    afterLines = new[]
+                    {
+                        "The chapel bell rang all on its own when the thieves fled. I'm choosing to call it a blessing.",
+                        "Go well, brave ones. Willowbrook will be here whenever you need to come home."
+                    }
+                },
+                new NpcDef
+                {
+                    name = "Guard Captain Holt", position = new Vector2(7f, 46f), facing = 180f,
+                    clothes = new Color(0.4f, 0.42f, 0.48f), hair = new Color(0.2f, 0.15f, 0.1f), hat = new Color(0.55f, 0.57f, 0.62f),
+                    lines = new[]
+                    {
+                        "Halt! ...Oh, it's you lot. Sorry. Jumpy these days.",
+                        "I'm the only guard Willowbrook's got, and there are far too many thieves for one old sword.",
+                        "I've sealed the north gate so no more of their friends can wander in.",
+                        "Clear out the Hearth & Kettle, and whatever's lurking in that Old Cellar, and I'll open it for you."
+                    },
+                    afterBattle = tavern,
+                    afterLines = new[]
+                    {
+                        "Well I'll be. Four kids with wands did what I couldn't. My hat's off to you.",
+                        "Once the Old Cellar's cleared too, the north gate is yours. The Whispering Grove lies beyond."
                     }
                 }
             }
