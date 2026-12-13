@@ -15,12 +15,8 @@ public class ThirdPersonController : MonoBehaviour
     private bool canMove = true;
     private float baseMoveSpeed;
 
-    // True while walking straight back (S alone, no sideways input). The character and camera hold their
-    // facing then. Backing up diagonally (S + A/D) still turns, so the camera keeps swinging.
-    public bool IsMovingBackward { get; private set; }
-
-    // True whenever the stick is pulled back, straight or diagonal.
-    public bool IsReversing { get; private set; }
+    // Goes up on every Teleport, so the camera knows to snap back behind the character.
+    public int TeleportCount { get; private set; }
 
     void Awake()
     {
@@ -80,6 +76,7 @@ public class ThirdPersonController : MonoBehaviour
         transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
         controller.enabled = true;
         verticalVelocity = 0f;
+        TeleportCount++;
     }
 
     void Update()
@@ -105,8 +102,6 @@ public class ThirdPersonController : MonoBehaviour
             }
         }
         Vector3 horizontalMove = Vector3.zero;
-        IsReversing = moveInput.y < -0.1f;
-        IsMovingBackward = IsReversing && Mathf.Abs(moveInput.x) < 0.2f;
 
         if (moveInput.magnitude > 0.1f)
         {
@@ -131,10 +126,9 @@ public class ThirdPersonController : MonoBehaviour
                 Vector3 direction = rawDirection.normalized;
                 horizontalMove = direction * moveSpeed;
 
-                // Walking straight back, the character faces the camera's forward (away from the camera)
-                // and walks backward, so it doesn't turn to face the camera.
-                Vector3 facing = IsMovingBackward ? forward : direction;
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(facing), rotationSpeed * Time.deltaTime);
+                // Movement is relative to the camera, which holds its angle: the character turns to face
+                // the way it walks (left/right on A/D, toward the camera on S).
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), rotationSpeed * Time.deltaTime);
             }
         }
 

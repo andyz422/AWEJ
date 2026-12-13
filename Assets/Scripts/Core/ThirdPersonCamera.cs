@@ -1,20 +1,18 @@
 using UnityEngine;
 
+// Follows the local player at a fixed angle, like a classic action RPG. The camera does not swing round as
+// the character turns, so movement stays camera-relative: A/D walk left/right, S walks toward the camera.
+// It lines up behind the character when it first sees them and whenever they are teleported (e.g. entering an area).
 public class ThirdPersonCamera : MonoBehaviour
 {
     public Transform target;
     public Vector3 offset = new Vector3(0f, 3.5f, -6f);
     public float lookHeight = 1.2f;
 
-    // How quickly the camera swings round to sit behind the character (higher = snappier).
-    public float followSpeed = 6f;
-
-    // Follow speed used while the player is pulling back (S, with or without A/D).
-    public float reverseFollowSpeed = 1.5f;
-
     private float yaw;
     private Transform yawTarget;
     private ThirdPersonController targetController;
+    private int seenTeleports;
 
     void LateUpdate()
     {
@@ -30,28 +28,17 @@ public class ThirdPersonCamera : MonoBehaviour
             return;
         }
 
-        float targetYaw = target.eulerAngles.y;
-
-        // Snap to the character when we first see it (or it changes), so the camera doesn't swing in from elsewhere.
         if (yawTarget != target)
         {
             yawTarget = target;
             targetController = target.GetComponent<ThirdPersonController>();
-            yaw = targetYaw;
+            seenTeleports = targetController != null ? targetController.TeleportCount : 0;
+            yaw = target.eulerAngles.y;
         }
-        else if (targetController != null && targetController.IsMovingBackward)
+        else if (targetController != null && targetController.TeleportCount != seenTeleports)
         {
-            // Walking straight back: hold the angle.
-        }
-        else
-        {
-            // Swing the camera round until it sits behind the character's facing direction.
-            // While the player is walking backward the angle is held still.
-            // Backing up diagonally, the camera swings more slowly so the big turn isn't abrupt.
-            bool reversing = targetController != null && targetController.IsReversing;
-            float speed = reversing ? reverseFollowSpeed : followSpeed;
-            float t = 1f - Mathf.Exp(-speed * Time.deltaTime);
-            yaw = Mathf.LerpAngle(yaw, targetYaw, t);
+            seenTeleports = targetController.TeleportCount;
+            yaw = target.eulerAngles.y;
         }
 
         Quaternion orbit = Quaternion.Euler(0f, yaw, 0f);
