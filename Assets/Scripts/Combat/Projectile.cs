@@ -16,13 +16,11 @@ public class Projectile : MonoBehaviour
     private bool initialized = false;
     private readonly HashSet<Enemy> alreadyHit = new HashSet<Enemy>();
 
-    // Player shots are spells: a glowing orb with a halo, a trail and sparks.
+    // Player shots are spells: a steadily glowing orb with a halo and a trail.
     private bool magic = false;
     private Color spellColor = Color.white;
-    private Transform halo;
     private TrailRenderer trail;
     private float age = 0f;
-    private float sparkTimer = 0f;
 
     private static GameObject prefab;
 
@@ -60,11 +58,6 @@ public class Projectile : MonoBehaviour
         if (!initialized)
         {
             return;
-        }
-
-        if (magic)
-        {
-            AnimateSpell();
         }
 
         // Sweep along this frame's movement instead of relying on trigger events,
@@ -122,27 +115,10 @@ public class Projectile : MonoBehaviour
 
         Color glow = color;
         glow.a = 0.75f;
-        halo = MagicFx.Glow(transform, Vector3.zero, 3.4f, glow, false).transform;
+        MagicFx.Glow(transform, Vector3.zero, 3.4f, glow, false);
         MagicFx.Glow(transform, Vector3.zero, 1.2f, Color.Lerp(color, Color.white, 0.6f), true);
         trail = MagicFx.Trail(transform, color, scale * 0.9f);
         MagicFx.Flash(transform.position, color, scale * 6f);
-    }
-
-    void AnimateSpell()
-    {
-        float pulse = 1f + 0.18f * Mathf.Sin(age * 22f);
-        halo.localScale = Vector3.one * 3.4f * pulse;
-
-        sparkTimer -= Time.deltaTime;
-        if (sparkTimer <= 0f)
-        {
-            sparkTimer = 0.04f;
-            float scale = transform.localScale.x;
-            Vector3 jitter = Random.insideUnitSphere * scale * 0.6f;
-            Vector3 drift = Random.insideUnitSphere * 0.8f + Vector3.up * 0.4f;
-            Color sparkColor = Random.value < 0.4f ? Color.Lerp(spellColor, Color.white, 0.7f) : spellColor;
-            MagicFx.Spark(transform.position + jitter, drift, sparkColor, scale * Random.Range(0.4f, 0.7f), Random.Range(0.25f, 0.4f), true);
-        }
     }
 
     // Ends the shot; spells leave a burst (or a small fizzle when they run out) and let their trail fade.
