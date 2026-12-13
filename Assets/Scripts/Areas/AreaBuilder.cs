@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // Builds the outdoor parts shared by every area: ground, rectangular walls, gates, paths,
@@ -301,16 +302,96 @@ public static class AreaBuilder
 
         WorldKit.Prim(PrimitiveType.Cube, t, new Vector3(0f, height * 0.5f, 0f), new Vector3(w, height, d), b.bodyColor);
 
-        // A cube turned 45 degrees makes both roof slopes and the gable ends.
-        float side = w / Mathf.Sqrt(2f) + 0.5f;
-        GameObject roof = WorldKit.Prim(PrimitiveType.Cube, t, new Vector3(0f, height, 0f), new Vector3(side, side, d + 0.8f), b.roofColor, false);
-        roof.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+        float rise = GableRoof(t, height, w, d, b.bodyColor, b.roofColor, b.trimColor);
 
-        WorldKit.Prim(PrimitiveType.Cube, t, new Vector3(w * 0.25f, height + w * 0.3f, d * 0.2f), new Vector3(1.2f, 3f, 1.2f), b.trimColor, false);
+        // Chimney, sunk a little into the slope it stands on.
+        WorldKit.Prim(PrimitiveType.Cube, t, new Vector3(w * 0.25f, height + rise * 0.5f + 1.2f, d * 0.2f), new Vector3(1.2f, 3f, 1.2f), b.trimColor, false);
         WorldKit.Prim(PrimitiveType.Cube, t, new Vector3(0f, 0.25f, 0f), new Vector3(w + 0.3f, 0.5f, d + 0.3f), b.trimColor, false);
         AddWindows(t, b, -d * 0.5f, 2.9f, w * 0.32f);
 
-        return height + w * 0.5f;
+        return height + rise + 0.5f;
+    }
+
+    // A pitched roof on top of a w x d box whose walls end at `wallTop`: triangular gable ends flush with the
+    // front and back walls (in the wall color), two sloped panels that overhang the eaves, and a ridge cap.
+    // Returns how far the ridge rises above the walls.
+    static float GableRoof(Transform t, float wallTop, float w, float d, Color wallColor, Color roofColor, Color trimColor)
+    {
+        float rise = w * 0.4f;
+        const float thickness = 0.3f;
+        const float eaveOverhang = 0.7f;
+        const float endOverhang = 0.4f;
+
+        GameObject gable = new GameObject("Gable");
+        gable.transform.SetParent(t, false);
+        gable.transform.localPosition = new Vector3(0f, wallTop, 0f);
+        gable.AddComponent<MeshFilter>().sharedMesh = PrismMesh(w, d, rise);
+        gable.AddComponent<MeshRenderer>().sharedMaterial = WorldKit.Colored(wallColor);
+
+        Vector3 ridge = new Vector3(0f, wallTop + rise, 0f);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vector3 eave = new Vector3(side * w * 0.5f, wallTop, 0f);
+            Vector3 down = (eave - ridge).normalized;
+            Vector3 outward = new Vector3(side * rise, w * 0.5f, 0f).normalized;
+            Vector3 start = ridge - down * 0.15f;
+            Vector3 end = eave + down * eaveOverhang;
+
+            GameObject panel = WorldKit.Prim(PrimitiveType.Cube, t, (start + end) * 0.5f + outward * thickness * 0.5f,
+                new Vector3(Vector3.Distance(start, end), thickness, d + endOverhang * 2f), roofColor, false);
+            panel.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(down.y, down.x) * Mathf.Rad2Deg);
+        }
+
+        WorldKit.Prim(PrimitiveType.Cube, t, ridge + new Vector3(0f, thickness * 0.6f, 0f), new Vector3(0.5f, 0.3f, d + endOverhang * 2f + 0.1f), trimColor, false);
+        return rise;
+    }
+
+    // A triangular prism: base w wide (local X) and d deep (local Z) at y = 0, ridge `rise` high along Z.
+    static Mesh PrismMesh(float w, float d, float rise)
+    {
+        float hx = w * 0.5f;
+        float hz = d * 0.5f;
+        Vector3 fl = new Vector3(-hx, 0f, -hz), fr = new Vector3(hx, 0f, -hz), ft = new Vector3(0f, rise, -hz);
+        Vector3 bl = new Vector3(-hx, 0f, hz), br = new Vector3(hx, 0f, hz), bt = new Vector3(0f, rise, hz);
+
+        List<Vector3> vertices = new List<Vector3>();
+        List<Vector3> normals = new List<Vector3>();
+        List<int> triangles = new List<int>();
+
+        // Each face gets its own vertices so it shades flat, wound so it faces `outward`.
+        void Face(Vector3 outward, params Vector3[] corners)
+        {
+            Vector3 normal = outward.normalized;
+            int first = vertices.Count;
+            foreach (Vector3 corner in corners)
+            {
+                vertices.Add(corner);
+                normals.Add(normal);
+            }
+            for (int i = 1; i + 1 < corners.Length; i++)
+            {
+                int a = first, b = first + i, c = first + i + 1;
+                if (Vector3.Dot(Vector3.Cross(corners[i] - corners[0], corners[i + 1] - corners[0]), normal) < 0f)
+                {
+                    int swap = b; b = c; c = swap;
+                }
+                triangles.Add(a);
+                triangles.Add(b);
+                triangles.Add(c);
+            }
+        }
+
+        Face(Vector3.back, fl, ft, fr);
+        Face(Vector3.forward, bl, bt, br);
+        Face(new Vector3(-rise, hx, 0f), fl, bl, bt, ft);
+        Face(new Vector3(rise, hx, 0f), fr, br, bt, ft);
+
+        Mesh mesh = new Mesh { name = "GablePrism" };
+        mesh.SetVertices(vertices);
+        mesh.SetNormals(normals);
+        mesh.SetTriangles(triangles, 0);
+        mesh.RecalculateBounds();
+        return mesh;
     }
 
     static float BuildTent(Transform t, BuildingDef b)

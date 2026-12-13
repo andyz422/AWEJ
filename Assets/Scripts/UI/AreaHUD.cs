@@ -160,12 +160,12 @@ public class AreaHUD : MonoBehaviour
             return;
         }
 
-        dialogueLines = lines;
+        dialogueLines = StoryText.Format(lines);
         dialogueIndex = 0;
         dialogueReveal = 0f;
         dialogueOpenedFrame = Time.frameCount;
         dialogueDone = onDone;
-        dialogueName.text = speaker;
+        dialogueName.text = StoryText.Format(speaker);
         dialogueName.gameObject.SetActive(!string.IsNullOrEmpty(speaker));
         dialoguePanel.SetActive(true);
         SetPrompt(null);
@@ -582,7 +582,7 @@ public class AreaHUD : MonoBehaviour
 
     public void Toast(string text, float duration = 3f)
     {
-        toastText.text = text;
+        toastText.text = StoryText.Format(text);
         toastDuration = duration;
         toastTimer = duration;
     }

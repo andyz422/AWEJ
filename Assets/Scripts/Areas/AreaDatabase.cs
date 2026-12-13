@@ -296,7 +296,7 @@ public static class AreaDatabase
             introStory = new[]
             {
                 "Nestled between rolling green hills and a lazy, babbling brook lies Willowbrook: a quaint little village where the bread is always warm and everyone knows your name.",
-                "In a cozy cottage on the south lane live four young friends: Bean, Mochi, Sprout and Pip. Each dreams of adventure, and each has been quietly learning a little magic.",
+                "In a cozy cottage on the south lane {lives a young dreamer named {heroes}, who longs for adventure and has|live {count} young friends: {heroes}. Each dreams of adventure, and each has} been quietly learning a little magic.",
                 "But three nights ago, a band of thieves crept down from the hills. They seized the Hearth & Kettle, the village's beloved tavern, and made it their hideout.",
                 "Now, every morning, the thieves pound on doors and demand food: bread, cheese, apples, stew. The frightened villagers hand it over, and the pantries are running bare.",
                 "Talk to your neighbors and hear what they've been through. Then march into the Hearth & Kettle and drive the thieves out of Willowbrook!"
@@ -377,7 +377,7 @@ public static class AreaDatabase
                     bodyColor = new Color(1f, 0.93f, 0.8f), roofColor = new Color(0.35f, 0.55f, 0.35f), trimColor = new Color(0.45f, 0.3f, 0.18f),
                     doorLines = new[]
                     {
-                        "Home sweet home. Four little beds, a crackling hearth, and a shelf of half-read spellbooks.",
+                        "Home sweet home. {A cozy little bed|{Count} little beds}, a crackling hearth, and a shelf of half-read spellbooks.",
                         "No time to nap now. Willowbrook needs you!"
                     }
                 },
@@ -412,11 +412,11 @@ public static class AreaDatabase
                     clothes = new Color(0.45f, 0.2f, 0.45f), hair = new Color(0.85f, 0.85f, 0.85f), hat = new Color(0.15f, 0.12f, 0.12f),
                     lines = new[]
                     {
-                        "Ah, my young friends! Thank goodness you're here.",
+                        "Ah, my young {friend|friends}! Thank goodness you're here.",
                         "Three nights ago a gang of thieves stormed the Hearth & Kettle and threw poor Rosie out of her own tavern.",
                         "Every morning they bang on our doors demanding food. Bread, cheese, stew... whatever we have, they take.",
                         "If this goes on, Willowbrook will go hungry before the harvest. We're simple folk. We can't fight them.",
-                        "But you four have been practicing your magic, haven't you? Please... drive them out of the tavern!"
+                        "But {you have|you {count} have} been practicing your magic, haven't you? Please... drive them out of the tavern!"
                     },
                     afterBattle = tavern,
                     afterLines = new[]
@@ -439,8 +439,8 @@ public static class AreaDatabase
                     afterBattle = tavern,
                     afterLines = new[]
                     {
-                        "My tavern! You got it back! Oh, I could hug all four of you.",
-                        "Hot cider's on the house for you lot. Forever."
+                        "My tavern! You got it back! Oh, I could {hug you|hug all {count} of you}.",
+                        "Hot cider's on the house for {you|you lot}. Forever."
                     }
                 },
                 new NpcDef
@@ -474,7 +474,7 @@ public static class AreaDatabase
                     afterLines = new[]
                     {
                         "Ha! Ran off like scalded cats, I hear. Good riddance.",
-                        "Clover's safe, and there'll be apples again come autumn. Thank you, young ones."
+                        "Clover's safe, and there'll be apples again come autumn. Thank you, {young one|young ones}."
                     }
                 },
                 new NpcDef
@@ -508,7 +508,7 @@ public static class AreaDatabase
                     afterLines = new[]
                     {
                         "Rosie found my soup pot behind the tavern bar. Not a scratch on it!",
-                        "I always knew you four were special. Now the whole village knows it too."
+                        "I always knew {you were|you {count} were} special. Now the whole village knows it too."
                     }
                 },
                 new NpcDef
@@ -534,7 +534,7 @@ public static class AreaDatabase
                     clothes = new Color(0.3f, 0.35f, 0.55f), hair = new Color(0.55f, 0.35f, 0.2f), hat = new Color(0.95f, 0.95f, 0.95f),
                     lines = new[]
                     {
-                        "Peace be with you, children. These are troubled days for Willowbrook.",
+                        "Peace be with you, {child|children}. These are troubled days for Willowbrook.",
                         "Folk come to the chapel to pray, but mostly they come because they're afraid to be home alone.",
                         "The thieves even took the bread we set aside for the poor. Have they no shame?"
                     },
@@ -542,7 +542,7 @@ public static class AreaDatabase
                     afterLines = new[]
                     {
                         "The chapel bell rang all on its own when the thieves fled. I'm choosing to call it a blessing.",
-                        "Go well, brave ones. Willowbrook will be here whenever you need to come home."
+                        "Go well, {brave one|brave ones}. Willowbrook will be here whenever you need to come home."
                     }
                 },
                 new NpcDef
@@ -551,7 +551,7 @@ public static class AreaDatabase
                     clothes = new Color(0.4f, 0.42f, 0.48f), hair = new Color(0.2f, 0.15f, 0.1f), hat = new Color(0.55f, 0.57f, 0.62f),
                     lines = new[]
                     {
-                        "Halt! ...Oh, it's you lot. Sorry. Jumpy these days.",
+                        "Halt! ...Oh, it's {you|you lot}. Sorry. Jumpy these days.",
                         "I'm the only guard Willowbrook's got, and there are far too many thieves for one old sword.",
                         "I've sealed the north gate so no more of their friends can wander in.",
                         "Clear out the Hearth & Kettle, and whatever's lurking in that Old Cellar, and I'll open it for you."
@@ -559,7 +559,7 @@ public static class AreaDatabase
                     afterBattle = tavern,
                     afterLines = new[]
                     {
-                        "Well I'll be. Four kids with wands did what I couldn't. My hat's off to you.",
+                        "Well I'll be. {One kid with a wand|{Count} kids with wands} did what I couldn't. My hat's off to you.",
                         "Once the Old Cellar's cleared too, the north gate is yours. The Whispering Grove lies beyond."
                     }
                 }
