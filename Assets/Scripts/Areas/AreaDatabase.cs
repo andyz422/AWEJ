@@ -279,7 +279,7 @@ public static class AreaDatabase
                     position = new Vector2(-24f, -18f), size = new Vector2(10f, 10f), facing = -90f,
                     bodyColor = new Color(0.62f, 0.6f, 0.58f), roofColor = new Color(0.8f, 0.55f, 0.15f),
                     stock = new[] { "twin", "repeater", "rate" },
-                    shopkeeperLines = new[] { "Gears, springs, blasters! Mind the sparks.", "Press Q or 1/2 to swap between weapons you own." },
+                    shopkeeperLines = new[] { "Wands, staves, spellbooks! Mind the sparks.", "Press Q or 1/2 to swap between spells you own." },
                     interiorFloorColor = new Color(0.4f, 0.4f, 0.42f), interiorWallColor = new Color(0.6f, 0.55f, 0.5f)
                 },
                 new BuildingDef
@@ -354,7 +354,7 @@ public static class AreaDatabase
                     position = new Vector2(-18f, -25f), size = new Vector2(9f, 9f), facing = -90f,
                     bodyColor = new Color(0.5f, 0.38f, 0.25f), roofColor = new Color(0.2f, 0.4f, 0.2f),
                     stock = new[] { "twin", "repeater", "scatter", "dmg" },
-                    shopkeeperLines = new[] { "A ranger travels light but shoots heavy.", "Spitters keep their distance. Close in fast." },
+                    shopkeeperLines = new[] { "A ranger travels light but casts heavy.", "Spitters keep their distance. Close in fast." },
                     interiorFloorColor = new Color(0.45f, 0.32f, 0.2f), interiorWallColor = new Color(0.5f, 0.4f, 0.28f)
                 },
                 new BuildingDef

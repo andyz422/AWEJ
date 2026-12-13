@@ -24,37 +24,37 @@ public static class WeaponCatalog
     {
         new WeaponDef
         {
-            id = "pea", name = "Pea Shooter", description = "Trusty starter blaster.",
+            id = "pea", name = "Arcane Orb", description = "Blasts a ball of raw magic.",
             price = 0, damage = 1, fireRate = 0.4f, projectileSpeed = 15f,
-            color = new Color(1f, 0.92f, 0.3f)
+            color = new Color(0.78f, 0.45f, 1f)
         },
         new WeaponDef
         {
-            id = "twin", name = "Twin Blaster", description = "Fires two bolts side by side.",
+            id = "twin", name = "Twin Wisps", description = "Conjures two wisps side by side.",
             price = 40, damage = 1, fireRate = 0.35f, projectileSpeed = 16f,
             projectileCount = 2, spreadAngle = 8f, color = new Color(0.3f, 0.95f, 1f)
         },
         new WeaponDef
         {
-            id = "repeater", name = "Rapid Repeater", description = "Hold fire to unleash a stream.",
+            id = "repeater", name = "Spark Wand", description = "Hold to unleash a stream of sparks.",
             price = 90, damage = 1, fireRate = 0.12f, projectileSpeed = 21f,
             projectileScale = 0.22f, color = new Color(0.45f, 1f, 0.35f)
         },
         new WeaponDef
         {
-            id = "scatter", name = "Scatter Cannon", description = "Five-shot spread for crowds.",
+            id = "scatter", name = "Starfall Tome", description = "Five falling stars for crowds.",
             price = 140, damage = 1, fireRate = 0.65f, projectileSpeed = 14f,
-            projectileCount = 5, spreadAngle = 42f, color = new Color(1f, 0.6f, 0.15f)
+            projectileCount = 5, spreadAngle = 42f, color = new Color(1f, 0.85f, 0.3f)
         },
         new WeaponDef
         {
-            id = "frost", name = "Frost Lance", description = "Piercing ice bolts.",
+            id = "frost", name = "Frost Staff", description = "Piercing shards of ice magic.",
             price = 200, damage = 2, fireRate = 0.45f, projectileSpeed = 26f,
             projectileScale = 0.26f, pierce = true, color = new Color(0.7f, 0.9f, 1f)
         },
         new WeaponDef
         {
-            id = "ember", name = "Ember Cannon", description = "Huge piercing fireballs.",
+            id = "ember", name = "Inferno Staff", description = "Hurls huge piercing fireballs.",
             price = 320, damage = 4, fireRate = 0.7f, projectileSpeed = 13f,
             projectileScale = 0.65f, pierce = true, color = new Color(1f, 0.3f, 0.1f)
         }

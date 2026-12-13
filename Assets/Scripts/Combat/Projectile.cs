@@ -16,6 +16,14 @@ public class Projectile : MonoBehaviour
     private bool initialized = false;
     private readonly HashSet<Enemy> alreadyHit = new HashSet<Enemy>();
 
+    // Player shots are spells: a glowing orb with a halo, a trail and sparks.
+    private bool magic = false;
+    private Color spellColor = Color.white;
+    private Transform halo;
+    private TrailRenderer trail;
+    private float age = 0f;
+    private float sparkTimer = 0f;
+
     private static GameObject prefab;
 
     public static Projectile Spawn(ShotData shot, bool cosmeticOnly)
@@ -40,16 +48,23 @@ public class Projectile : MonoBehaviour
         return projectile;
     }
 
-    void Start()
-    {
-        Destroy(gameObject, lifetime);
-    }
-
     void Update()
     {
+        age += Time.deltaTime;
+        if (age >= lifetime)
+        {
+            Vanish(false);
+            return;
+        }
+
         if (!initialized)
         {
             return;
+        }
+
+        if (magic)
+        {
+            AnimateSpell();
         }
 
         // Sweep along this frame's movement instead of relying on trigger events,
@@ -63,7 +78,8 @@ public class Projectile : MonoBehaviour
         {
             if (HandleHit(hit.collider))
             {
-                Destroy(gameObject);
+                transform.position += direction * hit.distance;
+                Vanish(true);
                 return;
             }
         }
@@ -87,10 +103,64 @@ public class Projectile : MonoBehaviour
         transform.localScale = Vector3.one * scale;
 
         Renderer projectileRenderer = GetComponent<Renderer>();
+        if (enemyOwned)
+        {
+            if (projectileRenderer != null)
+            {
+                projectileRenderer.sharedMaterial = WorldKit.Colored(color);
+            }
+            return;
+        }
+
+        // A spell: swap the plain ball for a glowing orb.
+        magic = true;
+        spellColor = color;
         if (projectileRenderer != null)
         {
-            projectileRenderer.sharedMaterial = WorldKit.Colored(color);
+            projectileRenderer.enabled = false;
         }
+
+        Color glow = color;
+        glow.a = 0.75f;
+        halo = MagicFx.Glow(transform, Vector3.zero, 3.4f, glow, false).transform;
+        MagicFx.Glow(transform, Vector3.zero, 1.2f, Color.Lerp(color, Color.white, 0.6f), true);
+        trail = MagicFx.Trail(transform, color, scale * 0.9f);
+        MagicFx.Flash(transform.position, color, scale * 6f);
+    }
+
+    void AnimateSpell()
+    {
+        float pulse = 1f + 0.18f * Mathf.Sin(age * 22f);
+        halo.localScale = Vector3.one * 3.4f * pulse;
+
+        sparkTimer -= Time.deltaTime;
+        if (sparkTimer <= 0f)
+        {
+            sparkTimer = 0.04f;
+            float scale = transform.localScale.x;
+            Vector3 jitter = Random.insideUnitSphere * scale * 0.6f;
+            Vector3 drift = Random.insideUnitSphere * 0.8f + Vector3.up * 0.4f;
+            Color sparkColor = Random.value < 0.4f ? Color.Lerp(spellColor, Color.white, 0.7f) : spellColor;
+            MagicFx.Spark(transform.position + jitter, drift, sparkColor, scale * Random.Range(0.4f, 0.7f), Random.Range(0.25f, 0.4f), true);
+        }
+    }
+
+    // Ends the shot; spells leave a burst (or a small fizzle when they run out) and let their trail fade.
+    void Vanish(bool hitSomething)
+    {
+        if (magic)
+        {
+            float scale = transform.localScale.x;
+            MagicFx.Burst(transform.position, spellColor, hitSomething ? scale : scale * 0.5f, hitSomething ? 10 : 4);
+
+            if (trail != null)
+            {
+                trail.transform.SetParent(null, true);
+                trail.emitting = false;
+                Destroy(trail.gameObject, trail.time);
+            }
+        }
+        Destroy(gameObject);
     }
 
     // Returns true when the projectile should stop here.
@@ -127,9 +197,17 @@ public class Projectile : MonoBehaviour
 
         if (enemy != null)
         {
-            if (alreadyHit.Add(enemy) && !cosmetic)
+            if (alreadyHit.Add(enemy))
             {
-                enemy.TakeDamage(damage);
+                if (!cosmetic)
+                {
+                    enemy.TakeDamage(damage);
+                }
+                if (magic && pierce)
+                {
+                    // Piercing spells keep going; mark each enemy they pass through.
+                    MagicFx.Burst(transform.position, spellColor, transform.localScale.x * 0.7f, 6);
+                }
             }
             return !pierce;
         }
